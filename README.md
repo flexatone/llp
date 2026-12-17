@@ -4,6 +4,27 @@
 
 LLP is a simple system of numbered markdown documents and links — between documents, and from code into specific document sections. It gives autonomous agents a durable source of truth for how you want your software built, while letting every session read *just* what it needs instead of stuffing its context window with a giant corpus.
 
+## This fork: SPEC-rooted LLP
+
+`flexatone/llp` is a fork of [`ccheever/llp`](https://github.com/ccheever/llp).
+It keeps LLP's documents, numbering, overlays and `@ref` syntax, and changes
+six things. All six came from moving a real project's 22,000-line `SPEC.md`
+into an LLP corpus. They are folded into [LLP 0000](./llp/0000-linked-literate-programming.explainer.md)
+and [LLP 0001](./llp/0001-adopting-llp.guide.md); [LLP 0012](./llp/0012-spec-rooted-llp.rfc.md)
+gives the reasons.
+
+| | Upstream LLP | This fork |
+|---|---|---|
+| **Entry point** | a managed block in `AGENTS.md` (with `CLAUDE.md` linked to it) | **a root `SPEC.md`**: a short front page every reader opens first, agent or human. It holds the reading order, the numbering, the rules for writing, and the house rules. No agent-specific file is required |
+| **Citations** | `@ref LLP NNNN#heading-slug` | `@ref` still works, plus **named citations**: `SPEC: <name>` resolving to one `<!-- slug: <name> -->` under the heading. A name survives rewording and moving, and an unused name is an error |
+| **Numbering** | creation order | creation order, except that **a split monolith may mirror its old section numbers** (§4.3.N becomes LLP 0043.N), so old citations still map |
+| **Logs** | not covered | **a dated findings log is one sub-LLP per entry**, added and never folded |
+| **Session notes** | not covered | **a journal with one document per month**; the current month is in `current/` |
+| **Retrofit of a ratified spec** | agent drafts plus interview, `Draft` until ratified | **a verbatim split**, checked byte for byte, kept `Active`: moved text is not generated rationale |
+
+Not yet updated for the fork: `ref-check` does not validate named citations,
+and the skills still write an `AGENTS.md` block (see LLP 0012's follow-up list).
+
 ## Three core ideas
 
 ### 1. Autonomous agents, guided by your taste and decisions
@@ -40,7 +61,7 @@ Because LLP documents link to each other and source code carries thin, one-line 
 export function escalatePrivilege(session: Session): Session {
 ```
 
-An agent starts with the small kernel (`llp/foundation/` and `llp/current/`), then follows `@ref` links in the files it's touching and cross-links between documents to pull in just the context in scope. Review shifts from "what is this code doing?" to "does it still satisfy the referenced decision?" — and docs don't rot into a forgotten wiki because agents actively work from them.
+An agent starts at the root `SPEC.md`, then reads the small kernel (`llp/foundation/` and `llp/current/`), then follows `@ref` links and named citations in the files it's touching and cross-links between documents to pull in just the context in scope. Review shifts from "what is this code doing?" to "does it still satisfy the referenced decision?" — and docs don't rot into a forgotten wiki because agents actively work from them.
 
 > **Rule of thumb:** if an agent might "simplify" a piece of code in a way that would break your design intent, it needs a `@ref`.
 
@@ -73,7 +94,7 @@ my-project/
       0001-authentication.decision.md -> ../0001-authentication.decision.md
   src/
     auth.py
-  AGENTS.md
+  SPEC.md          # front page: read this first
 ```
 
 **A numbered LLP document (`llp/0001-authentication.decision.md`):**
@@ -126,6 +147,7 @@ When an agent is asked to modify `escalate_privilege`, it sees `@ref LLP 0001#to
 | Whole LLP | `@ref LLP NNNN` | `@ref LLP 0001 — Auth subsystem` |
 | Repo file | `@ref path/to/file#anchor` | `@ref docs/vendor/spec.md#tokens — Token format` |
 | External URL | `@ref https://…` | `@ref https://datatracker.ietf.org/doc/html/rfc6749#section-4.1` |
+| Named citation (this fork) | `SPEC: name`, declared once as `<!-- slug: name -->` | `see (SPEC: token-strategy)` |
 
 Optional relation qualifiers: `implements`, `constrained-by`, `tests`, `explains`. Heading slugs (`#token-strategy`) are the default anchor style so living documents can be reordered without breaking references.
 
@@ -163,7 +185,7 @@ ln -s ../0000-my-project.explainer.md llp/current/0000-my-project.explainer.md
 
 **2. Write new LLPs as you make real decisions** — not preemptively. Use the next available number (`0001`, `0002`, … or `0001.000` for a child spec/plan), link related documents to each other, and drop `@ref` comments on code that implements non-obvious constraints.
 
-**3. Point your agents at `llp/`.** Add a brief note to `AGENTS.md` / `CLAUDE.md` telling agents to orient on `llp/foundation/` and `llp/current/`, follow `@ref`s in files they edit, and keep docs updated alongside code changes — or install the LLP skills below with `/llp-adopt`.
+**3. Write the root `SPEC.md`.** It is the front page every agent and human starts from: what the project is; read `llp/foundation/`, then `llp/current/`, then the citations in the files being touched; how documents are numbered; and to keep docs updated alongside code changes. Keep it short enough to read every session. No `AGENTS.md` or `CLAUDE.md` is needed; if you keep one for another reason, point it at `SPEC.md` in one line.
 
 **4. Validate links and metadata with [`ref-check`](./ref-check).** It's a single-file, zero-dependency Python checker built for local runs and CI (this repo runs it on every push):
 
@@ -206,6 +228,7 @@ A skill is a directory with a `SKILL.md`: YAML frontmatter (`name`, `description
 
 ## What's in this repo
 
+- **This fork's changes and why:** [LLP 0012](./llp/0012-spec-rooted-llp.rfc.md): SPEC-rooted LLP.
 - **New to LLP?** [LLP 0000](./llp/0000-linked-literate-programming.explainer.md) — the root spec: documents, `@ref` grammar, lifecycle, conventions.
 - **Adopting LLP in a project?** [LLP 0001](./llp/0001-adopting-llp.guide.md) — greenfield and retrofit, one guide; interview recipe in [LLP 0001.000](./llp/0001.000-retrofit-interview.guide.md).
 - **The thinking behind it:** [LLP 0003](./llp/0003-prior-art.research.md) (prior art) and [LLP 0004](./llp/0004-design-principles.principles.md) (design principles).

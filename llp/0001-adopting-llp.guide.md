@@ -39,7 +39,7 @@ Prefer the nearest package over the git root. Defaulting a random subdirectory t
 
 **Nested corpora.** `llp/` at a package is a separate corpus. Numbers are local to the root. `ref-check` skips a nested `llp/` when run from a parent; check the child with `ref-check --root <adoption-root>` ([LLP 0000 §6](./0000-linked-literate-programming.explainer.md#6-validation-ref-check)).
 
-**`AGENTS.md`.** Default: write the managed block at the **adoption root** only. A git-root pointer is an extra confirm, default no.
+**`SPEC.md`.** Default: write the front page at the **adoption root** only. A git-root pointer is an extra confirm, default no.
 
 **Skills and receipts.** Skills install at the user/global location or the **git root**, never per-package. Receipts and `.llp/policy.json` resolve at the git root or the user-global install ([LLP 0010.000](./0010.000-skill-installation-and-updates.spec.md)). A scoped `.llp/` holds only the adopt journal (`adopt-run.md`) and its gitignore — never a skills receipt. `--persist-run` defaults off; the journal is gitignored unless the maintainer opts in.
 
@@ -49,7 +49,7 @@ Prefer the nearest package over the git root. Defaulting a random subdirectory t
 
 1. **Create `llp/` at the adoption root.** Flat is fine to start; add subdirectories only when a domain has enough documents to warrant grouping. Include `current/` and `foundation/` overlay directories.
 2. **Write LLP 0000, the root document** — typically an `Explainer` carrying `**Role:** Root`: what the project does and why, the major subsystems and how they relate, and key constraints or invariants that aren't obvious from the code. Even a half-page is valuable; it gives agents a starting point and humans a place to point newcomers. Generated roots stay `Draft` and are linked into `current/`; they enter `foundation/` when the author makes them `Active`.
-3. **Configure agent instructions.** Add or update `AGENTS.md` *at the adoption root* so agents know: where LLP documents live; to read relevant LLPs before changing areas they cover; to add `@ref` annotations when implementing non-obvious documented decisions; to update LLPs when the design changes; and to flag code that contradicts its referenced LLP. When a tool expects `CLAUDE.md`, symlink it to `AGENTS.md` rather than maintaining divergent copies. This is what makes LLP self-reinforcing: agents told about the system maintain it as they work.
+3. **Write the `SPEC.md` front page** *at the adoption root*. It is the entry point for every reader, agent or human ([LLP 0012 §1](./0012-spec-rooted-llp.rfc.md#1-a-root-specmd-is-the-entry-point)). It says what the project is; the reading order (`llp/foundation/`, then `llp/current/`, then the citations in scope); how documents are numbered; and the rules for writing to the corpus: read the relevant LLPs before changing what they cover, cite non-obvious documented decisions from the code, update LLPs when the design changes, and flag code that contradicts its cited section. Keep it short enough to read every session. No `AGENTS.md` or `CLAUDE.md` is required. A project that keeps one for another reason points it at `SPEC.md` in one line, not a copy. This is what makes LLP self-reinforcing: agents told about the system maintain it as they work.
 4. **Reruns are idempotent.** Setting up twice must not duplicate files or instruction blocks. Bare `/llp-adopt` at a root that already has `llp/` **extends** (never a second 0000). `--resume` continues a mid-run journal.
 5. **Install the skills (optional but recommended).** `llp-adopt` offers to copy the LLP workflow skills from a tagged release of the upstream repo into your runtime's skill directory, writing a receipt (origin, tag, resolved commit, per-file hashes) beside the installation. The install unit is a profile — **core** (the five workflow skills) plus opt-in flags **review-plus** (`llp-super-refine`) and **delivery** (`llp-ship`, which also asks for the repo's delivery policy). Update later with `/llp-adopt update`: it diffs your installed copies against the receipt (a hand-edited skill is a fork — flagged, never overwritten) and against the newest release, and applies approved updates as a set. Design and trust model: [LLP 0010 §1](./0010-skill-install-super-refine-ship.rfc.md#1-installation-and-updates-llp-adopt-extended).
 
@@ -108,6 +108,16 @@ Agents can propose annotations ("read LLP 0005 and `src/auth/tokens.py`; propose
 - **Delete or tombstone stale ones.** A 2019 design doc that no longer matches the code is harmful; git keeps the history.
 - **Link, don't duplicate:** if an external spec or user-facing API page is authoritative, `@ref` it rather than copying it into an LLP.
 
+#### Splitting a monolithic spec
+
+When the existing documentation is one large, already-ratified specification, split it rather than redraft it ([LLP 0012 §3–§6](./0012-spec-rooted-llp.rfc.md#3-mirrored-numbering)):
+
+1. **Move, by script, and check the move.** Every source line lands in exactly one document. Each document, with its header stripped and its headings lowered back, equals its source ranges byte for byte. A document may take several ranges where the source was out of order.
+2. **Mirror the old section numbers** in the LLP numbers (§4.3.N becomes LLP 0043.N), and put an index from every old number to its document on the `SPEC.md` front page.
+3. **Keep existing named citations.** If code already cites sections by name, keep the names and move their `<!-- slug: -->` declarations with their sections. Nothing outside the corpus changes.
+4. **A dated log becomes one sub-LLP per entry**, and session notes become one journal document per month, with the current month in `current/`.
+5. **Mark moved, ratified text `Active`.** Provenance tags are for rationale an agent generated, and moved text is not that. Tag only what the split itself adds.
+
 ### 6. Phased rollout
 
 **Phase 1 quality bar** — a first pass is good enough to refine when all of these are true:
@@ -119,7 +129,7 @@ Agents can propose annotations ("read LLP 0005 and `src/auth/tokens.py`; propose
 5. `@ref`s are **proposed**, not applied.
 6. The corpus is `Draft`. `foundation/` is empty. `current/` links the new docs. No speculative LLPs 0003–0015.
 
-- **Phase 1 (a session or two):** survey + interview, LLP 0000, 0–2 subsystem docs if the interview produced a cluster that would bury 0000, a proposed `@ref` list, `AGENTS.md` at the adoption root.
+- **Phase 1 (a session or two):** survey + interview, LLP 0000, 0–2 subsystem docs if the interview produced a cluster that would bury 0000, a proposed `@ref` list, `SPEC.md` at the adoption root.
 - **Phase 2 (ongoing):** remaining subsystem LLPs via `llp-create`; module-level refs project-wide; function-level refs where development is active.
 - **Phase 3 (continuous):** boy-scout annotation; agent-assisted sprints for complex subsystems; refine documents as understanding deepens.
 - **Phase 4 (when the corpus warrants it):** `ref-check` in CI (`--root` at the adoption root).

@@ -6,7 +6,7 @@
 **Role:** Root
 **Author:** Charlie Cheever / Claude
 **Date:** 2026-04-01
-**Revised:** 2026-08-25 (nested `llp/` is a separate corpus; scoped adoption in [LLP 0001](./0001-adopting-llp.guide.md)) · 2026-08-23 (review honesty rules folded in from LLP 0005, first LLP 0011.000 curation pass) · 2026-08-22 (LLP v2 per [LLP 0011](./0011-llp-v2-overlays-and-sub-llps.rfc.md): sub-LLPs, overlays, path-is-not-lifecycle; earlier simplified per [LLP 0009](./0009-capability-invariant-core.rfc.md), absorbed LLP 0006)
+**Revised:** 2026-12-17 (SPEC-rooted LLP per [LLP 0012](./0012-spec-rooted-llp.rfc.md): root `SPEC.md` entry point, named citations, mirrored numbering for a split monolith) · 2026-08-25 (nested `llp/` is a separate corpus; scoped adoption in [LLP 0001](./0001-adopting-llp.guide.md)) · 2026-08-23 (review honesty rules folded in from LLP 0005, first LLP 0011.000 curation pass) · 2026-08-22 (LLP v2 per [LLP 0011](./0011-llp-v2-overlays-and-sub-llps.rfc.md): sub-LLPs, overlays, path-is-not-lifecycle; earlier simplified per [LLP 0009](./0009-capability-invariant-core.rfc.md), absorbed LLP 0006)
 
 ## Summary
 
@@ -17,7 +17,7 @@ The system is organized in two layers:
 **LLP Core** defines the minimum contract every LLP-enabled project needs:
 
 1. **LLP documents** — numbered, living design documents that capture the thinking behind a software system, consumable and modifiable by both humans and agents
-2. **A reference syntax** — a standard comment format (`@ref`) pointing from code to document sections
+2. **A reference syntax**: a standard comment format (`@ref`) pointing from code to document sections, or a named citation (`SPEC: <name>`) resolving to a declared marker ([§2](#named-citations))
 3. **Attachment semantics** — rules for what code construct a `@ref` binds to
 4. **Section anchors** — stable targets in LLP documents that references point to
 
@@ -26,6 +26,8 @@ The system is organized in two layers:
 5. **Relation types** — optional semantic qualifiers (`implements`, `constrained-by`, `tests`, `explains`) on references
 6. **`ref-check`** — a single-file deterministic checker that validates references and metadata, suitable for CI
 7. **Annotated source views** — on-demand literate-programming views organized by design intent rather than compiler order
+
+**The entry point is a root `SPEC.md`** ([LLP 0012](./0012-spec-rooted-llp.rfc.md#1-a-root-specmd-is-the-entry-point)): a short front page that every reader, agent or human, opens first. It says what the project is, what to read first, how the documents are numbered, and how to write to them. No agent-specific instruction file is required.
 
 Throughout the corpus, content is either **contract** (normative: what must be true) or **recipe** (advisory: one way to do it, marked as such and safe to skip) — see [Contracts and recipes](#contracts-and-recipes).
 
@@ -69,7 +71,7 @@ LLP documents are designed to be read, written, and modified by both humans and 
 
 Filenames follow the grammar `NNNN(.NNN)*-slug.type.md`: a four-digit number from one global sequence, optionally followed by dotted three-digit child segments, then a slug and the lowercased document type (e.g. `0042-authentication.rfc.md`, `0042.000-session-tokens.spec.md`). The zero-depth form `NNNN-slug.type.md` is the common case. Encoding the type in the filename makes it visible in directory listings and diffs without opening the file.
 
-**Identity.** The full (dotted) number is the document's identity: it appears in the title (`# LLP 0042.000: …`), in `@ref LLP 0042.000#anchor`, and in `Related:` lines. Numbers at every level are allocated in creation order and are **never reused — including numbers of documents later deleted**. An allocator that derives the next number from the tree must also consult history (git) for deleted ones.
+**Identity.** The full (dotted) number is the document's identity: it appears in the title (`# LLP 0042.000: …`), in `@ref LLP 0042.000#anchor`, and in `Related:` lines. Numbers at every level are allocated in creation order and are **never reused, including numbers of documents later deleted**. One exception: **a corpus made by splitting an existing numbered document may mirror its old section numbers** (§4.3.N becomes LLP 0043.N), so the old citations still map. Numbers allocated after the split go back to creation order ([LLP 0012 §3](./0012-spec-rooted-llp.rfc.md#3-mirrored-numbering)). An allocator that derives the next number from the tree must also consult history (git) for deleted ones.
 
 **Sub-LLPs.** `0042.000` is the first child of LLP 0042, `0042.000.000` its first grandchild, to any depth. Children are numbered `000`, `001`, … in creation order under their parent; nothing is reserved. The parent must exist (`ref-check` gates this), and a parent with children is tombstoned rather than deleted. Position is fixed at birth: a document is never re-parented by renaming — link to it from where it also belongs. Each sub-LLP has its own `Status:` and lifecycle; the tree is a naming relationship, not a promotion unit. Depth is unbounded; two levels cover nearly everything, and deeper is a smell. A typical use: an RFC at `0042`, the spec pinning down what was accepted at `0042.000`, the execution plan at `0042.001`.
 
@@ -116,7 +118,7 @@ Two directories under `llp/` hold **links only** — each entry names one docume
 
 **Curation contract.** A curation pass runs its verbs in order — **promote**, then **archive**, then **realign** — and proposes; a human applies. Realign compares code to `foundation/` only. Before any realignment is proposed, each foundation claim it relies on is checked against every other binding `Active` normative document; a conflict is resolved *in the same pass* by updating, folding, or superseding the non-foundation document (foundation wins) — or by recognizing the foundation claim as wrong and fixing foundation — never by proposing code against a known contradiction. Cadence, heuristics, and output format are advisory and live in [LLP 0011.000](./0011.000-curation-pass.guide.md); `llp-maintain --intent curate` runs it.
 
-Orientation order for an agent is `foundation/` → `current/` → the `@ref` targets in scope; `ls` answers both. `ls llp/foundation` should read as a newcomer's table of contents and stay small; `ls llp/current` is the project's statement of what is in play.
+Orientation order for an agent is the root `SPEC.md` → `foundation/` → `current/` → the `@ref` targets and named citations in scope; `ls` answers both. `ls llp/foundation` should read as a newcomer's table of contents and stay small; `ls llp/current` is the project's statement of what is in play.
 
 #### Metadata header
 
@@ -212,6 +214,25 @@ fn flush_and_reconcile(buffer: &SharedMemoryBuffer) -> Result<()> {
 ```
 
 User-facing documentation uses the same prefix (`@ref guides/navigation.md#tab-persistence`), creating a navigable chain: **code** ↔ **LLP documents** ↔ **user-facing docs**.
+
+#### Named citations
+
+A project may cite sections by **declared name** instead of, or as well as, by `@ref`:
+
+```
+SPEC: <name>
+```
+
+The name is declared exactly once in the corpus, as an HTML comment on the line under the heading it names:
+
+```markdown
+## Two venues no client can read
+<!-- slug: data-capture -->
+```
+
+The citation needs no comment prefix and can sit inside prose: `(SPEC: data-capture)` reads as part of a sentence in a code comment, a config note or a commit message. Unlike a heading slug, a declared name survives the heading being reworded and the section moving to another document.
+
+**Contract.** A project that uses named citations gates three things: a citation naming no declaration, a name declared twice anywhere in the corpus, and a declared name nothing outside the corpus cites ("mint on demand": a name exists because something needed to point at that section). Declarations inside fenced code blocks are examples, not declarations. Overlay links are not read, so they cannot declare twice. Rationale: [LLP 0012 §2](./0012-spec-rooted-llp.rfc.md#2-named-citations).
 
 ### 3. Attachment semantics
 
@@ -330,7 +351,7 @@ When an agent generates LLP content by reading code (typically during retrofit),
 
 ### Agent policy
 
-Agents should add `@ref` annotations when they implement or modify code that realizes a documented, non-obvious design decision — preferring specific references over broad mechanical annotation, and updating or removing references the code no longer matches.
+Agents start at the root `SPEC.md` and follow its reading order. Agents should add `@ref` annotations (or named citations, where the project uses them) when they implement or modify code that realizes a documented, non-obvious design decision — preferring specific references over broad mechanical annotation, and updating or removing references the code no longer matches.
 
 ### Git workflow
 
@@ -346,7 +367,7 @@ my-project/
     0000-my-project.explainer.md
     0001-auth-design.decision.md
   src/auth.py
-  AGENTS.md
+  SPEC.md          # front page: what to read first, numbering, rules
 ```
 
 **`llp/0001-auth-design.decision.md`:**
