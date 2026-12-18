@@ -1,7 +1,7 @@
 # LLP 0012: SPEC-rooted LLP
 
 **Type:** RFC
-**Status:** Draft
+**Status:** Active
 **Systems:** LLP
 **Author:** flexatone / Claude
 **Date:** 2026-12-17
@@ -59,8 +59,9 @@ same page. It carries the design's own vocabulary ("SPEC") rather than a
 vendor's. An `AGENTS.md` or `CLAUDE.md` that a project keeps for other reasons
 should point at `SPEC.md` in one line, not repeat it.
 
-**Cost.** The skills write their managed block to `AGENTS.md` today (see
-[Follow-up](#follow-up)).
+**Where the skills' block goes.** `llp-adopt` writes its managed block (the
+orient-first rule and the skills list) into `SPEC.md`, and `llp-orient` reads
+`SPEC.md` first.
 
 ## 2. Named citations
 
@@ -100,8 +101,12 @@ at that section, and the set only stays honest if it shrinks as well as grows.
 Declarations inside fenced code blocks are examples, not declarations. Overlay
 links are not read, so they cannot declare a name twice.
 
-**Cost.** `ref-check` does not validate named citations yet. diurn gates them in
-its own lint (see [Follow-up](#follow-up)).
+**Checker.** `ref-check` gates all three. A project opts in by declaring its
+first name; with none declared, `SPEC:` text is left alone, so an upstream
+corpus, or prose that only mentions the syntax, is not flagged. Citations
+inside `llp/` and on the `SPEC.md` front page are the corpus's own
+cross-references: they are not callers. On diurn, `ref-check` and diurn's own
+lint agree: 176 names, all cited, none dangling.
 
 ## 3. Mirrored numbering
 
@@ -159,15 +164,19 @@ the claim "nothing was rewritten" honest.
 
 ## Follow-up
 
-These are not done in this revision:
+Done on 2026-12-17, after the first revision:
 
-- **`ref-check`**: validate named citations, reading the citation prefix
-  (`SPEC`) as configuration.
-- **Skills**: `llp-adopt`'s scaffold should write `SPEC.md` instead of the
-  `AGENTS.md` block, and `llp-orient` should read `SPEC.md` first. Until then,
-  a SPEC-rooted project skips the skills' `AGENTS.md` step.
-- **This repository**: it still routes through its own `AGENTS.md`. Moving it to
-  a `SPEC.md` front page would make the fork dogfood itself.
+- **`ref-check`** validates named citations, with the prefix fixed as `SPEC`
+  (open question 1). Fixtures `named-citations` and `named-citations-broken`
+  pin what must pass and what must fail, and CI runs both.
+- **Skills**: `llp-adopt` scaffolds `SPEC.md` and writes its managed block
+  there; `llp-orient` reads `SPEC.md` first.
+- **This repository** has a `SPEC.md` front page and no `AGENTS.md` or
+  `CLAUDE.md`.
+
+Left as they are: the RFCs and reviews written before this one (LLP 0002,
+0008–0010, `llp/reviews/`) still say `AGENTS.md`. They record what was decided
+then, and LLP 0000 and 0001 say what holds now.
 
 ## Open questions
 

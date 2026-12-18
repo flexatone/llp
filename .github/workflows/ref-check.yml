@@ -18,3 +18,15 @@ jobs:
         run: ./ref-check --root fixtures/nested-package
       - name: Nested package corpus fails when checked as its own root
         run: "! ./ref-check --root fixtures/nested-package/packages/mod"
+      - name: Named citations pass where only examples and the corpus misbehave
+        run: ./ref-check --root fixtures/named-citations
+      - name: Named citations fail on dangling, duplicate and unused, each named
+        run: |
+          if out=$(./ref-check --root fixtures/named-citations-broken); then
+            echo "expected failure"; exit 1
+          fi
+          echo "$out"
+          echo "$out" | grep -q "dangling citation SPEC: nowhere"
+          echo "$out" | grep -q "slug 'twice' declared twice"
+          echo "$out" | grep -q "slug 'lonely' is declared but nothing outside"
+          test "$(echo "$out" | grep -c '^ERROR')" -eq 3

@@ -10,6 +10,8 @@ source: ccheever/llp@v0.5.2
 <!-- @ref https://github.com/ccheever/llp/blob/v0.5.2/llp/0001.000-retrofit-interview.guide.md — survey + interview recipe -->
 <!-- @ref https://github.com/ccheever/llp/blob/v0.5.2/llp/0010.000-skill-installation-and-updates.spec.md — install/update, receipts -->
 <!-- @ref https://github.com/ccheever/llp/blob/v0.5.2/llp/0000-linked-literate-programming.explainer.md#provenance-for-generated-rationale — generated-doc tags -->
+<!-- @ref LLP 0012#1-a-root-specmd-is-the-entry-point — this fork's entry point: SPEC.md, not AGENTS.md; pin at release -->
+<!-- @ref LLP 0001#splitting-a-monolithic-spec — the verbatim-split retrofit; pin at release -->
 
 `/llp-adopt` (auto-detect scaffold / retrofit / scoped-package), `--mode scaffold|retrofit`, `--scope cwd|repo|<path>`, `--resume`, `--skip-interview`, or `/llp-adopt update`.
 
@@ -25,11 +27,11 @@ source: ccheever/llp@v0.5.2
 - MUST write only new files and marked managed blocks; never overwrite user prose or the run journal without a diff and ask. Reruns and `--resume` MUST be idempotent.
 - MUST NOT draft retrofit LLPs until the maintainer interview has run, or `--skip-interview` was explicit (then *why* stays `[observed]`/`[inferred]` only).
 - MUST ground every retrofit interview question in a named evidence card (LLP 0001). Ungrounded questions are a defect.
-- MUST keep generated docs `Draft` and provenance-tagged: `[observed]` (say where), `[confirmed]` (named human + date), or `[inferred]` — `[inferred]` never proposed for promotion.
+- MUST keep generated docs `Draft` and provenance-tagged (text moved verbatim from a ratified spec is not generated: split it per LLP 0001 §Splitting a monolithic spec, round-trip checked, and keep it `Active`): `[observed]` (say where), `[confirmed]` (named human + date), or `[inferred]` — `[inferred]` never proposed for promotion.
 - MUST persist survey + interview state at the adoption root so a mid-run abort resumes.
 - MUST propose `@ref`s and apply only after approval — no mass annotation.
 - MUST NOT create a batch of speculative LLPs; first pass is the root plus at most two subsystem docs, then hand off.
-- When a tool expects `CLAUDE.md`, symlink it to `AGENTS.md` when safe.
+- MUST write the entry point as a `SPEC.md` front page at the adoption root (LLP 0012 §1), and put the managed block there. MUST NOT create `AGENTS.md` or `CLAUDE.md`. If one exists, offer to reduce it to a one-line pointer to `SPEC.md`; never copy `SPEC.md` into it, and never edit it without a diff and ask.
 
 ## Invariants — install and update (LLP 0010.000)
 
@@ -41,11 +43,11 @@ source: ccheever/llp@v0.5.2
 
 ## Workflow
 
-> **Recipe (advisory)** — Inspect (`llp/`? package-in-monorepo? how much to mine?) then scaffold or retrofit; scope per LLP 0001. Spine: `llp/` + overlays, root 0000 (`Explainer`, `**Role:** Root`, `Draft` in `current/`), `AGENTS.md` at the adoption root. Retrofit: survey → interview → draft (LLP 0001.000). Install/update/release: LLP 0010.000.
+> **Recipe (advisory)** — Inspect (`llp/`? package-in-monorepo? how much to mine?) then scaffold or retrofit; scope per LLP 0001. Spine: `llp/` + overlays, root 0000 (`Explainer`, `**Role:** Root`, `Draft` in `current/`), `SPEC.md` at the adoption root (front page: what the project is, reading order, numbering, rules for writing, house rules, then the managed block). Retrofit: survey → interview → draft (LLP 0001.000); a large ratified spec is split verbatim instead, with mirrored numbers and a § index on `SPEC.md` (LLP 0001 §Splitting a monolithic spec). Install/update/release: LLP 0010.000.
 
 ## Artifact
 
-Scaffold: `llp/` with overlays, LLP 0000 skeleton, managed blocks. Retrofit: those plus `.llp/adopt-run.md`, interview-backed `Draft` docs, a proposed `@ref` list, an adoption plan. Install/update: pinned copies, the receipt, optional repo policy file.
+Scaffold: `llp/` with overlays, LLP 0000 skeleton, a `SPEC.md` front page carrying the managed block. Retrofit: those plus `.llp/adopt-run.md`, interview-backed `Draft` docs, a proposed `@ref` list, an adoption plan. Install/update: pinned copies, the receipt, optional repo policy file.
 
 ## Hand-offs
 

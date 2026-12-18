@@ -22,8 +22,9 @@ gives the reasons.
 | **Session notes** | not covered | **a journal with one document per month**; the current month is in `current/` |
 | **Retrofit of a ratified spec** | agent drafts plus interview, `Draft` until ratified | **a verbatim split**, checked byte for byte, kept `Active`: moved text is not generated rationale |
 
-Not yet updated for the fork: `ref-check` does not validate named citations,
-and the skills still write an `AGENTS.md` block (see LLP 0012's follow-up list).
+`ref-check` gates named citations once a project declares its first name, and
+the skills scaffold and read `SPEC.md`. This repository follows its own rule:
+start at [`SPEC.md`](./SPEC.md).
 
 ## Three core ideas
 
@@ -195,7 +196,7 @@ ln -s ../0000-my-project.explainer.md llp/current/0000-my-project.explainer.md
 ./ref-check --verbose           # also show informational / unchecked notes
 ```
 
-`ref-check` verifies that every `@ref` resolves to a real document, heading anchor, or path; metadata headers and filenames match; LLP numbers are unique and sub-LLPs have parents; overlays are valid; and no `[inferred]` claims remain in `Accepted`/`Active` documents. Drift that requires judgment (code diverging from its referenced section, stale docs) is handled interactively with `llp-maintain`.
+`ref-check` verifies that every `@ref` resolves to a real document, heading anchor, or path; metadata headers and filenames match; LLP numbers are unique and sub-LLPs have parents; overlays are valid; once a project declares a `<!-- slug: -->`, every `SPEC: name` resolves, no name is declared twice, and none goes uncited; and no `[inferred]` claims remain in `Accepted`/`Active` documents. Drift that requires judgment (code diverging from its referenced section, stale docs) is handled interactively with `llp-maintain`.
 
 See [LLP 0001: Adopting LLP](./llp/0001-adopting-llp.guide.md) for the full greenfield and brownfield retrofit workflow (automated by `/llp-adopt`).
 
@@ -220,7 +221,7 @@ cp -r llp/skills/llp-orient ~/.claude/skills/   # or all of skills/
 | [`llp-super-refine`](./skills/llp-super-refine/SKILL.md) | `/llp-super-refine <llp...>` | Author-invoked dual-family refine loop: fresh, mutually-blind reviews from two model families each round, orchestrator revisions, verdict-lined artifacts — until both families say READY or a bounded stop rule escalates. Opt-in via the `review-plus` flag. |
 | [`llp-ship`](./skills/llp-ship/SKILL.md) | `/llp-ship <ref...>` | Tasks done end to end: reuse worktrees, cap parallel lanes to machine capacity, implement on run branches, verify and review the exact integrated commit, deliver per repo policy (direct push default), retain reusable worktrees and preserve recoverable work. Opt-in via the `delivery` flag. |
 
-The skills are deletable adapters: every MUST in a `SKILL.md` cites the LLP section it comes from (as a pinned upstream URL, so copies stay resolvable), and a runtime with no skills mechanism gets the same behavior from the `AGENTS.md` routing block plus the documents. See [LLP 0008](./llp/0008-distributed-agent-skills.rfc.md) for the design and [LLP 0009](./llp/0009-capability-invariant-core.rfc.md) for why the set is this small.
+The skills are deletable adapters: every MUST in a `SKILL.md` cites the LLP section it comes from (as a pinned upstream URL, so copies stay resolvable), and a runtime with no skills mechanism gets the same behavior from the `SPEC.md` front page plus the documents. See [LLP 0008](./llp/0008-distributed-agent-skills.rfc.md) for the design and [LLP 0009](./llp/0009-capability-invariant-core.rfc.md) for why the set is this small.
 
 ### Writing new skills
 

@@ -18,6 +18,11 @@ Checks (broken = exit 1):
     git's core.symlinks=false form) to an LLP in the corpus; no Tombstoned
     doc is in either; foundation entries are Active (so never Superseded).
   * A malformed LLP-prefixed target (LLP 0011.00, LLP 10000) is an error.
+  * Named citations (LLP 0000, "Named citations"), once any document
+    declares a `<!-- slug: name -->`: every `SPEC: name` resolves to a
+    declaration, no name is declared twice anywhere in the corpus, and
+    every declared name is cited from outside llp/. Declarations inside
+    fenced code are examples. With no declarations the scheme is off.
 
 Judgment calls (stale glosses, drift, orphaned annotations) are
 deliberately not gated — that is interactive work for llp-maintain.
@@ -32,7 +37,7 @@ import re
 import sys
 
 SKIP_DIRS = {".git", ".hg", "node_modules", "__pycache__", ".venv", "venv",
-             "dist", "build", ".next", ".idea", ".vscode"}
+             "dist", "build", "target", ".next", ".idea", ".vscode"}
 REQUIRED_FIELDS = ("Type", "Status", "Systems", "Author", "Date")
 GATED_STATUSES = {"accepted", "active"}
 OVERLAYS = ("current", "foundation")          # symlink overlays under llp/
@@ -53,6 +58,9 @@ URL_RE = re.compile(r"^https?://[^\s/]+\.[^\s/]+\S*$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 LLP_FILE_RE = re.compile(r"^(\d{4}(?:\.\d{3})*)-[a-z0-9-]+\.([a-z0-9]+)\.md$")
 FIELD_RE = re.compile(r"^\*\*(\w+):\*\*\s*(.+)$")
+# @ref LLP 0000#named-citations — declared names, cited as `SPEC: name`
+SLUG_DECL_RE = re.compile(r"^<!-- slug: (.+) -->$")
+CITE_RE = re.compile(re.escape("SPEC" + ": ") + r"([a-z0-9-]+)")
 INFERRED = "[" + "inferred]"
 
 
@@ -98,6 +106,23 @@ def md_headings(text):
         if m:
             headings.append(m.group(2))
     return headings
+
+
+def slug_declarations(text):
+    """(name, lineno) for each `<!-- slug: name -->` line outside fenced code.
+    A fence is an example: printing a declaration to show what one looks
+    like must not declare it."""
+    out, fenced = [], False
+    for i, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        m = SLUG_DECL_RE.match(line)
+        if m:
+            out.append((m.group(1).strip(), i))
+    return out
 
 
 def anchor_resolves(anchor, headings):
@@ -162,6 +187,7 @@ def check(root):
     docs = {}  # number -> relpath
     headings = {}  # number -> [heading, ...]
     statuses = {}  # number -> lowercase status word
+    slugs = {}  # declared name -> "path:line" of its declaration
     if os.path.isdir(llp_dir):
         for dirpath, dirnames, filenames in os.walk(llp_dir):
             dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and d not in NON_DOC_DIRS]
@@ -179,6 +205,12 @@ def check(root):
                 else:
                     docs[num] = rel
                     headings[num] = md_headings(text)
+                    for slug, line in slug_declarations(text):
+                        if slug in slugs:
+                            rep.error(f"{rel}:{line}: slug '{slug}' declared twice "
+                                      f"(also {slugs[slug]}); a name names one section")
+                        else:
+                            slugs[slug] = f"{rel}:{line}"
                 fields = {}
                 for line in text.splitlines()[1:40]:
                     fm = FIELD_RE.match(line.strip())
@@ -239,6 +271,7 @@ def check(root):
 
     # --- refs: scan the tree ---
     n_files = n_refs = 0
+    cites = {}  # name -> first "path:line" citing it from outside the corpus
     exempt = tuple(os.path.join("llp", d) for d in NON_DOC_DIRS)
     tombstoned = {os.path.join(root, r) for n, r in docs.items() if statuses.get(n) == "tombstoned"}
     for dirpath, dirnames, filenames in os.walk(root):
@@ -257,6 +290,13 @@ def check(root):
             if text is None:
                 continue
             n_files += 1
+            # @ref LLP 0000#named-citations — the corpus's own cross-references
+            # and the SPEC.md front page are not callers; a name is minted for
+            # something outside them
+            if rel.split(os.sep)[0] != "llp" and rel != "SPEC.md":
+                for m in CITE_RE.finditer(text):
+                    lineno = text.count("\n", 0, m.start()) + 1
+                    cites.setdefault(m.group(1), f"{rel}:{lineno}")
             for lineno, rest in collect_refs(rel, text):
                 n_refs += 1
                 kind, target, anchor = parse_target(rest)
@@ -285,7 +325,19 @@ def check(root):
                                 rep.error(f"{where}: broken ref: no anchor #{anchor} in {target}")
                         else:
                             rep.info(f"{where}: anchor #{anchor} unchecked (non-markdown target)")
-    return rep, n_files, n_refs, len(docs)
+    if slugs:
+        for slug, where in sorted(cites.items(), key=lambda kv: kv[1]):
+            if slug not in slugs:
+                rep.error(f"{where}: dangling citation SPEC: {slug} "
+                          f"(no <!-- slug: {slug} --> under llp/)")
+        for slug, where in sorted(slugs.items(), key=lambda kv: kv[1]):
+            if slug not in cites:
+                rep.error(f"{where}: slug '{slug}' is declared but nothing outside "
+                          f"llp/ cites it (mint on demand: cite it or delete it)")
+    elif cites:
+        rep.info(f"{len(cites)} named citation(s) unchecked: no <!-- slug: --> "
+                 f"declared under llp/, so the scheme is off")
+    return rep, n_files, n_refs, len(docs), len(slugs), len(cites)
 
 
 def main():
@@ -295,15 +347,16 @@ def main():
     ap.add_argument("--verbose", action="store_true", help="also print informational notes")
     args = ap.parse_args()
 
-    rep, n_files, n_refs, n_docs = check(os.path.abspath(args.root))
+    rep, n_files, n_refs, n_docs, n_slugs, n_cites = check(os.path.abspath(args.root))
     for e in rep.errors:
         print(f"ERROR {e}")
     if args.verbose:
         for i in rep.infos:
             print(f"INFO  {i}")
     status = "FAIL" if rep.errors else "ok"
+    named = f"{n_slugs} slugs, {n_cites} named cited, " if n_slugs else ""
     print(f"ref-check: {status} — {n_docs} LLP docs, {n_refs} refs in {n_files} files, "
-          f"{len(rep.errors)} errors, {len(rep.infos)} unchecked")
+          f"{named}{len(rep.errors)} errors, {len(rep.infos)} unchecked")
     sys.exit(1 if rep.errors else 0)
 
 
